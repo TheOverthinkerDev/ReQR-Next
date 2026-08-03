@@ -10,6 +10,7 @@ export type FinderDotShape = 'square' | 'circle' | 'rounded' | 'heart' | 'flower
 interface QRCodeDisplayProps {
   text: string;
   dotShape?: DotShape;
+  finderShape?: FinderShape;
   finderDotShape?: FinderDotShape;
   finderDotShapeScale?: number;
   finderDotShapeOpacity?: number;

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import QRCodeDisplay, { DotShape, FinderShape, FinderDotShape } from '@/components/QRCodeDisplay';
 import ControlPanel from '@/components/ControlPanel';
 import QRScanner from '@/components/QRScanner';
@@ -28,18 +28,18 @@ export default function Home() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setLogoUrl(event.target?.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
+    if (!file) return;
 
-  const handleDownloadSvg = () => {
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setLogoUrl(event.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+  }, []);
+
+  const handleDownloadSvg = useCallback(() => {
     const svgElement = document.getElementById('qr-code-svg');
     if (!svgElement) return;
 
@@ -62,9 +62,18 @@ export default function Home() {
     document.body.appendChild(downloadLink);
     downloadLink.click();
     document.body.removeChild(downloadLink);
-  };
+  }, []);
 
-  const handleDownloadPng = () => {
+  const triggerDownload = useCallback((dataUrl: string) => {
+    const downloadLink = document.createElement('a');
+    downloadLink.href = dataUrl;
+    downloadLink.download = 'reqr-code.png';
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    document.body.removeChild(downloadLink);
+  }, []);
+
+  const handleDownloadPng = useCallback(() => {
     const svgElement = document.getElementById('qr-code-svg');
     if (!svgElement) return;
 
@@ -103,17 +112,16 @@ export default function Home() {
       
       URL.revokeObjectURL(url);
     };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+    };
     img.src = url;
-  };
+  }, [colorLight, logoUrl, triggerDownload]);
 
-  const triggerDownload = (dataUrl: string) => {
-    const downloadLink = document.createElement('a');
-    downloadLink.href = dataUrl;
-    downloadLink.download = 'reqr-code.png';
-    document.body.appendChild(downloadLink);
-    downloadLink.click();
-    document.body.removeChild(downloadLink);
-  };
+  const previewSize = isMobile ? 260 : 400;
+  const openScanner = useCallback(() => setIsScannerOpen(true), []);
+  const closeScanner = useCallback(() => setIsScannerOpen(false), []);
+  const handleScan = useCallback((scannedText: string) => setText(scannedText), []);
 
   return (
     <main className="min-h-screen bg-[#fafafa] text-gray-900 font-sans selection:bg-black selection:text-white pb-6 lg:pb-20 flex flex-col h-screen overflow-hidden">
@@ -146,7 +154,7 @@ export default function Home() {
                 colorLight={colorLight}
                 finderColor={finderColor}
                 logoUrl={logoUrl}
-                size={isMobile ? 260 : 400}
+                size={previewSize}
               />
             </div>
             <p className="mt-4 text-xs lg:text-sm text-gray-400 text-center max-w-sm px-4">
@@ -175,7 +183,7 @@ export default function Home() {
                 onLogoUpload={handleLogoUpload}
                 onDownloadSvg={handleDownloadSvg}
                 onDownloadPng={handleDownloadPng}
-                onOpenScanner={() => setIsScannerOpen(true)}
+                onOpenScanner={openScanner}
               />
             </div>
           </div>
@@ -185,8 +193,8 @@ export default function Home() {
 
       <QRScanner 
         isOpen={isScannerOpen} 
-        onClose={() => setIsScannerOpen(false)} 
-        onScan={(scannedText) => setText(scannedText)} 
+        onClose={closeScanner}
+        onScan={handleScan}
       />
 
     </main>

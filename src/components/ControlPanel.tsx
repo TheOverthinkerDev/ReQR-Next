@@ -2,6 +2,18 @@ import React, { useState } from 'react';
 import { DotShape, FinderShape, FinderDotShape } from './QRCodeDisplay';
 import { Layout, Palette, Image as ImageIcon, Download, Type, ScanLine } from 'lucide-react';
 
+const TABS = [
+  { id: 'content', icon: Type, label: 'Content' },
+  { id: 'shapes', icon: Layout, label: 'Shapes' },
+  { id: 'colors', icon: Palette, label: 'Colors' },
+  { id: 'logo', icon: ImageIcon, label: 'Logo' },
+  { id: 'export', icon: Download, label: 'Export' },
+] as const;
+
+const DOT_SHAPES: DotShape[] = ['square', 'circle', 'rounded', 'rhombus'];
+const FINDER_SHAPES: FinderShape[] = ['square', 'circle', 'rounded', 'leaf'];
+const FINDER_DOT_SHAPES: FinderDotShape[] = ['square', 'circle', 'rounded', 'heart', 'flower'];
+
 interface ControlPanelProps {
   text: string;
   setText: (v: string) => void;
@@ -53,14 +65,6 @@ export default function ControlPanel({
 }: ControlPanelProps) {
   const [activeTab, setActiveTab] = useState<TabType>('content');
 
-  const tabs = [
-    { id: 'content', icon: Type, label: 'Content' },
-    { id: 'shapes', icon: Layout, label: 'Shapes' },
-    { id: 'colors', icon: Palette, label: 'Colors' },
-    { id: 'logo', icon: ImageIcon, label: 'Logo' },
-    { id: 'export', icon: Download, label: 'Export' },
-  ] as const;
-
   const applyPreset = (preset: typeof COLOR_PRESETS[0]) => {
     setColorDark(preset.dark);
     setColorLight(preset.light);
@@ -71,7 +75,7 @@ export default function ControlPanel({
     <div className="flex flex-col h-full bg-white w-full p-5 lg:p-8 rounded-2xl">
       {/* Tab Navigation */}
       <div className="flex overflow-x-auto border-b border-gray-100 no-scrollbar mb-6 pb-2 gap-2">
-        {tabs.map((tab) => {
+        {TABS.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
           return (
@@ -123,7 +127,7 @@ export default function ControlPanel({
             <div>
               <h2 className="text-sm font-semibold text-gray-800 mb-3 uppercase tracking-wider">Data Pattern</h2>
               <div className="flex flex-wrap gap-2">
-                {(['square', 'circle', 'rounded', 'rhombus'] as DotShape[]).map((shape) => (
+                {DOT_SHAPES.map((shape) => (
                   <button
                     key={shape}
                     onClick={() => setDotShape(shape)}
@@ -140,7 +144,7 @@ export default function ControlPanel({
             <div>
               <h2 className="text-sm font-semibold text-gray-800 mb-3 uppercase tracking-wider">Finder Outer Pattern</h2>
               <div className="flex flex-wrap gap-2">
-                {(['square', 'circle', 'rounded', 'leaf'] as FinderShape[]).map((shape) => (
+                {FINDER_SHAPES.map((shape) => (
                   <button
                     key={shape}
                     onClick={() => setFinderShape(shape)}
@@ -155,7 +159,7 @@ export default function ControlPanel({
             <div>
               <h2 className="text-sm font-semibold text-gray-800 mb-3 uppercase tracking-wider">Finder Inner Dot</h2>
               <div className="flex flex-wrap gap-2">
-                {(['square', 'circle', 'rounded', 'heart', 'flower'] as FinderDotShape[]).map((shape) => (
+                {FINDER_DOT_SHAPES.map((shape) => (
                   <button
                     key={shape}
                     onClick={() => setFinderDotShape(shape)}

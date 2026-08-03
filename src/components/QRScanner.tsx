@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Html5Qrcode, Html5QrcodeCameraScanConfig } from 'html5-qrcode';
 import { Camera, X, RefreshCw } from 'lucide-react';
 
@@ -16,17 +16,31 @@ export default function QRScanner({ isOpen, onClose, onScan }: QRScannerProps) {
   const [selectedCamera, setSelectedCamera] = useState<string>('');
   const scannerRef = useRef<Html5Qrcode | null>(null);
 
+  const stopScanner = useCallback(async () => {
+    const scanner = scannerRef.current;
+    if (scanner?.isScanning) {
+      try {
+        await scanner.stop();
+        scanner.clear();
+      } catch (err) {
+        console.error('Failed to stop scanner.', err);
+      }
+    }
+  }, []);
+
   // Initialize scanner when modal opens
   useEffect(() => {
     if (!isOpen) return;
 
+    let isMounted = true;
+
     // Load available cameras
     Html5Qrcode.getCameras()
       .then((devices) => {
+        if (!isMounted) return;
         if (devices && devices.length > 0) {
           setCameras(devices);
-          // Auto-select a back camera if available, otherwise first camera
-          const backCamera = devices.find(d => d.label.toLowerCase().includes('back'));
+          const backCamera = devices.find((device) => device.label.toLowerCase().includes('back'));
           const cameraIdToUse = backCamera ? backCamera.id : devices[0].id;
           setSelectedCamera(cameraIdToUse);
         } else {
@@ -34,20 +48,27 @@ export default function QRScanner({ isOpen, onClose, onScan }: QRScannerProps) {
         }
       })
       .catch((err) => {
+        if (!isMounted) return;
         setError('Camera permission denied or camera not available.');
         console.error(err);
       });
 
     return () => {
-      stopScanner();
+      isMounted = false;
+      void stopScanner();
     };
-  }, [isOpen]);
+  }, [isOpen, stopScanner]);
 
   // Start scanning whenever selected camera changes
   useEffect(() => {
     if (!isOpen || !selectedCamera) return;
 
-    stopScanner().then(() => {
+    let isCancelled = false;
+
+    void (async () => {
+      await stopScanner();
+      if (isCancelled || !isOpen || !selectedCamera) return;
+
       const html5QrCode = new Html5Qrcode('qr-reader');
       scannerRef.current = html5QrCode;
 
@@ -57,34 +78,32 @@ export default function QRScanner({ isOpen, onClose, onScan }: QRScannerProps) {
         aspectRatio: 1.0,
       };
 
-      html5QrCode.start(
-        selectedCamera,
-        config,
-        (decodedText) => {
-          onScan(decodedText);
-          onClose(); // Close modal on success
-        },
-        () => {
-          // Ignore parsing errors, happens when no QR is in frame
-        }
-      ).catch((err) => {
-        setError(`Failed to start camera: ${err.message || 'Unknown error'}`);
-      });
-    });
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCamera, isOpen]);
-
-  const stopScanner = async () => {
-    if (scannerRef.current && scannerRef.current.isScanning) {
       try {
-        await scannerRef.current.stop();
-        scannerRef.current.clear();
+        await html5QrCode.start(
+          selectedCamera,
+          config,
+          (decodedText) => {
+            if (!isCancelled) {
+              onScan(decodedText);
+              onClose();
+            }
+          },
+          () => {
+            // Ignore parsing errors, happens when no QR is in frame
+          }
+        );
       } catch (err) {
-        console.error('Failed to stop scanner.', err);
+        if (!isCancelled) {
+          setError(`Failed to start camera: ${err instanceof Error ? err.message : 'Unknown error'}`);
+        }
       }
-    }
-  };
+    })();
+
+    return () => {
+      isCancelled = true;
+      void stopScanner();
+    };
+  }, [isOpen, onClose, onScan, selectedCamera, stopScanner]);
 
   const handleClose = async () => {
     await stopScanner();
