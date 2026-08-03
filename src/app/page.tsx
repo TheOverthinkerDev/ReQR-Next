@@ -17,6 +17,9 @@ export default function Home() {
   const [colorLight, setColorLight] = useState('#ffffff');
   const [finderColor, setFinderColor] = useState('#000000');
   const [logoUrl, setLogoUrl] = useState<string | undefined>(undefined);
+  const [logoScale, setLogoScale] = useState(0.2);
+  const [logoPadding, setLogoPadding] = useState(0.03);
+  const [logoError, setLogoError] = useState<string | undefined>(undefined);
 
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -28,16 +31,33 @@ export default function Home() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  const MAX_LOGO_SCALE = 0.2;
+  const MAX_LOGO_PADDING = 0.04;
+  const MAX_LOGO_CLEAR_RATIO = 0.28;
+
+  const validateLogoSettings = useCallback((scale: number, padding: number) => {
+    const safeScale = scale <= MAX_LOGO_SCALE;
+    const safePadding = padding <= MAX_LOGO_PADDING;
+    const safeCoverage = scale + padding * 2 <= MAX_LOGO_CLEAR_RATIO;
+    return safeScale && safePadding && safeCoverage;
+  }, []);
+
   const handleLogoUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (!validateLogoSettings(logoScale, logoPadding)) {
+      setLogoError('Logo is too large for safe QR scanning. Reduce size or padding.');
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (event) => {
       setLogoUrl(event.target?.result as string);
+      setLogoError(undefined);
     };
     reader.readAsDataURL(file);
-  }, []);
+  }, [logoPadding, logoScale, validateLogoSettings]);
 
   const handleDownloadSvg = useCallback(() => {
     const svgElement = document.getElementById('qr-code-svg');
@@ -88,35 +108,42 @@ export default function Home() {
       const targetSize = 1024;
       canvas.width = targetSize;
       canvas.height = targetSize;
-      
+
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-      
+
       ctx.fillStyle = colorLight;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      
       ctx.drawImage(img, 0, 0, targetSize, targetSize);
-      
-      if (logoUrl) {
-        const logoImg = new Image();
-        logoImg.onload = () => {
-          const logoSize = targetSize * 0.25;
-          const offset = (targetSize - logoSize) / 2;
-          ctx.drawImage(logoImg, offset, offset, logoSize, logoSize);
-          triggerDownload(canvas.toDataURL('image/png'));
-        };
-        logoImg.src = logoUrl;
-      } else {
-        triggerDownload(canvas.toDataURL('image/png'));
-      }
-      
+      triggerDownload(canvas.toDataURL('image/png'));
+
       URL.revokeObjectURL(url);
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
     };
     img.src = url;
-  }, [colorLight, logoUrl, triggerDownload]);
+  }, [colorLight, triggerDownload]);
+
+  const handleLogoScaleChange = useCallback((value: number) => {
+    const nextValue = Math.min(value, MAX_LOGO_SCALE);
+    setLogoScale(nextValue);
+    if (!validateLogoSettings(nextValue, logoPadding)) {
+      setLogoError('Logo is too large for safe QR scanning. Reduce size or padding.');
+    } else {
+      setLogoError(undefined);
+    }
+  }, [logoPadding, validateLogoSettings]);
+
+  const handleLogoPaddingChange = useCallback((value: number) => {
+    const nextValue = Math.min(value, MAX_LOGO_PADDING);
+    setLogoPadding(nextValue);
+    if (!validateLogoSettings(logoScale, nextValue)) {
+      setLogoError('Logo is too large for safe QR scanning. Reduce size or padding.');
+    } else {
+      setLogoError(undefined);
+    }
+  }, [logoScale, validateLogoSettings]);
 
   const previewSize = isMobile ? 260 : 400;
   const openScanner = useCallback(() => setIsScannerOpen(true), []);
@@ -154,6 +181,8 @@ export default function Home() {
                 colorLight={colorLight}
                 finderColor={finderColor}
                 logoUrl={logoUrl}
+                logoScale={logoScale}
+                logoPadding={logoPadding}
                 size={previewSize}
               />
             </div>
@@ -180,6 +209,11 @@ export default function Home() {
                 colorDark={colorDark} setColorDark={setColorDark}
                 colorLight={colorLight} setColorLight={setColorLight}
                 finderColor={finderColor} setFinderColor={setFinderColor}
+                logoScale={logoScale} setLogoScale={handleLogoScaleChange}
+                logoPadding={logoPadding} setLogoPadding={handleLogoPaddingChange}
+                logoError={logoError}
+                maxLogoScale={MAX_LOGO_SCALE}
+                maxLogoPadding={MAX_LOGO_PADDING}
                 onLogoUpload={handleLogoUpload}
                 onDownloadSvg={handleDownloadSvg}
                 onDownloadPng={handleDownloadPng}

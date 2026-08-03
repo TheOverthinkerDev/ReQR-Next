@@ -18,6 +18,8 @@ interface QRCodeDisplayProps {
   colorLight?: string;
   finderColor?: string;
   logoUrl?: string;
+  logoScale?: number;
+  logoPadding?: number;
   size?: number;
 }
 
@@ -32,6 +34,8 @@ export default function QRCodeDisplay({
   colorLight = '#ffffff',
   finderColor,
   logoUrl,
+  logoScale = 0.24,
+  logoPadding = 0.03,
   size = 300,
 }: QRCodeDisplayProps) {
   const qrMatrix = useMemo(() => {
@@ -182,10 +186,19 @@ export default function QRCodeDisplay({
     );
   };
 
-  // Find the center area coordinates to mask out if a logo is present
-  const centerLogoSize = Math.floor(matrixSize * 0.25); // Logo covers 25% of width
-  const logoStart = Math.floor((matrixSize - centerLogoSize) / 2);
-  const logoEnd = logoStart + centerLogoSize;
+  const MAX_LOGO_SCALE = 0.2;
+  const MAX_LOGO_PADDING = 0.04;
+  const MAX_LOGO_CLEAR_RATIO = 0.28;
+  const isLogoPlacementSafe = Boolean(logoUrl) && logoScale <= MAX_LOGO_SCALE && logoPadding <= MAX_LOGO_PADDING && logoScale + logoPadding * 2 <= MAX_LOGO_CLEAR_RATIO;
+
+  const logoSizeModules = Math.max(1, Math.round(matrixSize * logoScale));
+  const logoPaddingModules = Math.max(0, Math.round(matrixSize * logoPadding));
+  const logoClearSize = logoSizeModules + logoPaddingModules * 2;
+  const logoStart = Math.floor((matrixSize - logoClearSize) / 2);
+  const logoEnd = logoStart + logoClearSize;
+  const logoImageX = logoStart + logoPaddingModules;
+  const logoImageY = logoStart + logoPaddingModules;
+  const logoImageSize = logoSizeModules;
 
   return (
     <div 
@@ -226,22 +239,29 @@ export default function QRCodeDisplay({
           {renderFinderPattern(0, 0, 'finder-tl')}
           {renderFinderPattern(matrixSize - 7, 0, 'finder-tr')}
           {renderFinderPattern(0, matrixSize - 7, 'finder-bl')}
+
+          {isLogoPlacementSafe && (
+            <g>
+              <rect
+                x={logoImageX - 0.2}
+                y={logoImageY - 0.2}
+                width={logoImageSize + 0.4}
+                height={logoImageSize + 0.4}
+                rx={0.5}
+                fill={colorLight}
+              />
+              <image
+                href={logoUrl}
+                x={logoImageX}
+                y={logoImageY}
+                width={logoImageSize}
+                height={logoImageSize}
+                preserveAspectRatio="xMidYMid meet"
+              />
+            </g>
+          )}
         </g>
       </svg>
-      
-      {/* Center Logo */}
-      {logoUrl && (
-        <div 
-          className="absolute flex items-center justify-center bg-white rounded-lg shadow-sm"
-          style={{
-            width: `${(centerLogoSize / viewBoxSize) * 100}%`,
-            height: `${(centerLogoSize / viewBoxSize) * 100}%`,
-          }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={logoUrl} alt="QR Logo" className="w-[80%] h-[80%] object-contain" />
-        </div>
-      )}
     </div>
   );
 }

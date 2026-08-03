@@ -33,6 +33,13 @@ interface ControlPanelProps {
   setColorLight: (v: string) => void;
   finderColor: string;
   setFinderColor: (v: string) => void;
+  logoScale: number;
+  setLogoScale: (v: number) => void;
+  logoPadding: number;
+  setLogoPadding: (v: number) => void;
+  logoError?: string;
+  maxLogoScale?: number;
+  maxLogoPadding?: number;
   onLogoUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onDownloadSvg: () => void;
   onDownloadPng: () => void;
@@ -59,6 +66,11 @@ export default function ControlPanel({
   colorDark, setColorDark,
   colorLight, setColorLight,
   finderColor, setFinderColor,
+  logoScale, setLogoScale,
+  logoPadding, setLogoPadding,
+  logoError,
+  maxLogoScale = 0.2,
+  maxLogoPadding = 0.04,
   onLogoUpload,
   onDownloadSvg, onDownloadPng,
   onOpenScanner
@@ -257,13 +269,52 @@ export default function ControlPanel({
         {activeTab === 'logo' && (
           <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-200">
             <h2 className="text-sm font-semibold text-gray-800 mb-1 uppercase tracking-wider">Center Logo</h2>
-            <p className="text-sm text-gray-500 mb-2">Upload a logo to place it perfectly in the center of your QR code.</p>
+            <p className="text-sm text-gray-500 mb-2">Upload a logo to place it perfectly in the center of your QR code. Transparent PNG and SVG files are supported.</p>
             <label className="flex flex-col items-center justify-center w-full px-4 py-10 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:bg-gray-50 hover:border-black transition-colors group">
               <ImageIcon className="text-gray-300 group-hover:text-black transition-colors mb-3" size={32} />
               <span className="text-sm font-medium text-gray-700">Click to upload image</span>
-              <span className="text-xs text-gray-400 mt-1">Supports PNG, JPG, SVG</span>
-              <input type="file" accept="image/*" onChange={onLogoUpload} className="hidden" />
+              <span className="text-xs text-gray-400 mt-1">PNG, JPG, JPEG, SVG and other vector-friendly image files</span>
+              <input type="file" accept="image/png,image/jpeg,image/jpg,image/svg+xml,.svg,.png,.jpg,.jpeg" onChange={onLogoUpload} className="hidden" />
             </label>
+
+            {logoError && (
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">
+                {logoError}
+              </div>
+            )}
+
+            <div className="rounded-xl border border-gray-100 bg-gray-50 p-4 flex flex-col gap-4">
+              <div>
+                <label className="text-sm font-semibold text-gray-800 mb-1 flex justify-between uppercase tracking-wider">
+                  <span>Logo Size</span>
+                  <span className="text-gray-500 font-normal">{Math.round(logoScale * 100)}%</span>
+                </label>
+                <input
+                  type="range"
+                  min="0.12"
+                  max={maxLogoScale}
+                  step="0.01"
+                  value={logoScale}
+                  onChange={(e) => setLogoScale(parseFloat(e.target.value))}
+                  className="w-full accent-black"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-semibold text-gray-800 mb-1 flex justify-between uppercase tracking-wider">
+                  <span>Logo Padding</span>
+                  <span className="text-gray-500 font-normal">{Math.round(logoPadding * 100)}%</span>
+                </label>
+                <input
+                  type="range"
+                  min="0"
+                  max={maxLogoPadding}
+                  step="0.005"
+                  value={logoPadding}
+                  onChange={(e) => setLogoPadding(parseFloat(e.target.value))}
+                  className="w-full accent-black"
+                />
+              </div>
+            </div>
           </div>
         )}
 
